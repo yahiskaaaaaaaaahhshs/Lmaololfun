@@ -1,8 +1,10 @@
 import asyncio
+import os
 import re
 import time
 from collections import defaultdict, deque
 
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
@@ -449,8 +451,22 @@ async def handle_bin(msg: Message):
     await proc.edit_text(text, parse_mode=ParseMode.HTML)
 
 
+async def handle(request):
+    return web.Response(text="Bot is running!")
+
+
 async def main():
     bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+
+    port = int(os.environ.get("PORT", 8080))
+    app = web.Application()
+    app.router.add_get("/", handle)
+    app.router.add_get("/health", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+
     await dp.start_polling(bot)
 
 
